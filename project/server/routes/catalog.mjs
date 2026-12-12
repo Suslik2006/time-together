@@ -22,7 +22,8 @@ export async function handleCatalog(request, { fetcher = globalThis.fetch, place
   }
   try {
     return json({ results: await providers[category](query, { fetcher, placesApiKey, center }), source });
-  } catch {
+  } catch (error) {
+    console.error('Catalog provider failed:', category, error.message);
     return json({ error: `${source} сейчас не отвечает. Повторите поиск или откройте сайт источника по ссылке ниже.` }, 502);
   }
 }
