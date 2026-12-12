@@ -20,15 +20,23 @@ try {
   await mkdir(new URL('../artifacts/', import.meta.url), { recursive: true });
   for (const [category, query] of [['games', 'it takes two'], ['movies', 'бойцовский'], ['books', 'маленький принц'], ['places', 'Санкт-Петербург Эрмитаж']]) {
     await page.locator(`#form-categories [data-category=${category}]`).click();
+    const placeResponse = category === 'places' ? page.waitForResponse(response => response.url().includes('/api/catalog?') && new URL(response.url()).searchParams.get('category') === 'places') : null;
     await page.locator('#plan-title').fill(query);
+    if (placeResponse && (await placeResponse).status() === 503) {
+      assert.equal(await page.locator('#catalog-links a').count(), 2);
+      assert.equal(new URL(await page.locator('#location-map iframe').getAttribute('src')).hostname, 'yandex.ru');
+      console.log(JSON.stringify({ category, mode: 'Yandex widget and external search without an API key' }));
+      screenshots.push({ category, image: await page.screenshot({ animations: 'disabled' }) });
+      continue;
+    }
     await page.locator('#catalog-list [role=option]').first().waitFor({ timeout: 20000 });
     const count = await page.locator('#catalog-list [role=option]').count();
     console.log(JSON.stringify({ category, count, first: await page.locator('#catalog-list strong').first().innerText() }));
     screenshots.push({ category, image: await page.screenshot({ animations: 'disabled' }) });
   }
   assert.deepEqual(errors, []);
-  assert.ok(requests.filter(request => request.status === 200).length >= 4);
-  console.log('LIVE SEARCH OK: real browser, real external providers, all four categories. No plans were modified.');
+  assert.ok(requests.filter(request => request.status === 200).length >= 3);
+  console.log('LIVE SEARCH OK: real external catalogs, Yandex map and place search links. No plans were modified.');
 } catch (error) {
   console.error(JSON.stringify({ status: await page.locator('#catalog-status').textContent(), requests }));
   throw error;

@@ -19,13 +19,13 @@ const fetcher = async url => {
     const start = new URL(url).searchParams.get('query') === 'начал';
     return Response.json({ suggest: { top: { topResult: { global: { __typename: 'Film', id: start ? 447301 : 258687, title: { russian: start ? 'Начало' : 'Интерстеллар' }, productionYear: 2014 } }, movies: [] } } });
   }
-  if (url.includes('photon.komoot.io')) return Response.json({ features: [
-    { geometry: { type: 'Point', coordinates: [92.85, 56.01] }, properties: { osm_type: 'W', osm_id: 12345, name: 'Парк у реки', city: 'Красноярск', street: 'Дубровинского', housenumber: '1' } },
-    { geometry: { type: 'Point', coordinates: [92.86, 56.02] }, properties: { osm_type: 'N', osm_id: 12346, name: 'Кафе у реки', city: 'Красноярск' } },
-  ] });
+  if (url.includes('catalog.api.2gis.com')) return Response.json({ meta: { code: 200 }, result: { items: [
+    { id: '70000001029535674', name: 'Парк у реки', full_address_name: 'Красноярск, Дубровинского, 1', point: { lon: 92.85, lat: 56.01 } },
+    { id: '70000001029535675', name: 'Кафе у реки', full_address_name: 'Красноярск', point: { lon: 92.86, lat: 56.02 } },
+  ] } });
   return Response.json({ payload: { data: [{ type: 'text_book', instance: { id: 9815607, title: 'Маленький принц', cover_url: '/pub/c/cover/9815607.jpg', persons: [{ role: 'author', full_name: 'Антуан де Сент-Экзюпери' }] } }] } });
 };
-const server = http.createServer(createApp({ database, publicRoot: fileURLToPath(new URL('../../', import.meta.url)), fetcher }));
+const server = http.createServer(createApp({ database, publicRoot: fileURLToPath(new URL('../../', import.meta.url)), fetcher, placesApiKey: 'test-key' }));
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ headless: true });
@@ -53,12 +53,38 @@ try {
   await page.locator('#plan-title').press('ArrowDown'); await page.locator('#plan-title').press('Enter');
   assert.equal(await page.locator('#plan-title').inputValue(), 'It Takes Two');
   assert.equal(await page.locator('#catalog-preview a').getAttribute('href'), 'https://store.steampowered.com/app/1426210/');
+  const note = ('Первая строка: встречаемся вечером и берём чай.\nВторая строка: читаем заметку целиком. ').repeat(4) + '<script>window.noteExecuted=true</script>';
+  await page.locator('#plan-note').fill(note);
   await page.locator('#save-plan').click(); await page.locator('#add-modal').waitFor({ state: 'hidden' });
   await page.reload({ waitUntil: 'networkidle' });
   assert.equal(await page.locator('.plan-card').count(), 1);
   assert.equal(await page.locator('.card-source').getAttribute('href'), 'https://store.steampowered.com/app/1426210/');
   const plans = (await (await fetch(base + '/api/plans')).json()).plans;
   assert.deepEqual(plans[0].reference, { source: 'steam', id: '1426210' });
+  await page.locator('.card-image').click();
+  await page.locator('#plan-modal').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#plan-detail-note').textContent(), note);
+  assert.equal(await page.locator('#plan-detail-note').evaluate(el => getComputedStyle(el).whiteSpace), 'pre-wrap');
+  assert.equal(await page.evaluate(() => window.noteExecuted), undefined);
+  assert.equal(await page.locator('#plan-detail-complete').getAttribute('aria-pressed'), 'false');
+  await page.screenshot({ path: fileURLToPath(new URL('../artifacts/plan-details-desktop.png', import.meta.url)), animations: 'disabled' });
+  await page.locator('#plan-detail-complete').click();
+  await page.waitForFunction(() => document.querySelector('#plan-detail-complete').getAttribute('aria-pressed') === 'true');
+  assert.equal(await page.locator('#plan-modal').isVisible(), true);
+  assert.equal(await page.locator('#plan-detail-complete .heart-filled').count(), 1);
+  assert.equal(await page.locator('.complete-button.completed .heart-filled').count(), 1);
+  await page.locator('#plan-detail-complete').click();
+  await page.waitForFunction(() => document.querySelector('#plan-detail-complete').getAttribute('aria-pressed') === 'false');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#plan-modal').isVisible(), false);
+  await page.locator('.card-open').focus();await page.keyboard.press('Enter');
+  await page.locator('#plan-modal').waitFor({ state: 'visible' });
+  await page.locator('[data-action=close-plan]').click();
+  await page.locator('.complete-button').click();
+  await page.locator('.complete-button.completed').waitFor();
+  assert.equal(await page.locator('#plan-modal').isVisible(), false, 'completion does not open the card');
+  await page.reload({ waitUntil: 'networkidle' });
+  assert.equal(await page.locator('.complete-button.completed .heart-filled').count(), 1);
   await page.locator('[data-action=add]').first().click();
   await page.locator('#form-categories [data-category=movies]').click();
   await page.locator('#plan-title').fill('интер'); await page.waitForTimeout(400);
@@ -85,6 +111,11 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.equal(await page.locator('.card-author').isVisible(), true);
+  await page.getByRole('button', { name: 'Открыть «It Takes Two»', exact: true }).click();
+  assert.equal(await page.locator('#plan-detail-note').textContent(), note);
+  assert.equal(await page.locator('#plan-modal').evaluate(el => el.scrollWidth <= el.clientWidth), true);
+  await page.screenshot({ path: fileURLToPath(new URL('../artifacts/plan-details-mobile.png', import.meta.url)), animations: 'disabled' });
+  await page.locator('[data-action=close-plan]').click();
   await page.locator('[data-action=add]').first().click();
   await page.locator('#form-categories [data-category=places]').click();
   await page.locator('#plan-title').fill('Красноярск парк');
@@ -95,14 +126,16 @@ try {
   assert.equal(await page.locator('#place-lat').inputValue(), '56.01');
   assert.equal(await page.locator('#place-lng').inputValue(), '92.85');
   assert.match(await page.locator('#place-label').inputValue(), /Красноярск/);
-  assert.equal(await page.locator('#location-map .map-pin').count(), 1);
+  assert.equal(new URL(await page.locator('#location-map iframe').getAttribute('src')).searchParams.get('pt'), '92.85,56.01,pm2rdm');
   await page.locator('#save-plan').click(); await page.locator('#add-modal').waitFor({ state: 'hidden' });
   await page.reload({ waitUntil: 'networkidle' });
   const place = (await (await fetch(base + '/api/plans')).json()).plans.find(plan => plan.category === 'places');
-  assert.deepEqual(place.reference, { source: 'openstreetmap', id: 'way/12345' });
+  assert.deepEqual(place.reference, { source: 'dgis', id: '70000001029535674' });
   assert.match(place.location.label, /Дубровинского/);
   await page.locator('[data-action=show-place]').click();
-  assert.equal(await page.locator('#open-map').getAttribute('href'), 'https://www.openstreetmap.org/way/12345');
+  assert.equal(await page.locator('#open-map').getAttribute('href'), 'https://2gis.ru/geo/70000001029535674');
+  assert.equal(new URL(await page.locator('#place-map iframe').getAttribute('src')).hostname, 'yandex.ru');
+  assert.equal(await page.locator('#plan-modal').isVisible(), false, 'map button does not open the card');
   await page.locator('[data-action=close-place]').click();
   await page.locator('[data-action=add]').first().click();
   await page.locator('#form-categories [data-category=places]').click();
@@ -111,7 +144,7 @@ try {
   await page.locator('#plan-title').fill('Другое место');
   assert.equal(await page.locator('#place-lat').inputValue(), '', 'changing a selected result clears its old coordinates');
   assert.equal(await page.locator('#place-label').inputValue(), '');
-  await page.locator('.coordinate-details summary').click();
+  await page.locator('.coordinate-details').evaluate(el => { el.open = true; });
   await page.locator('#place-lat').fill('56.01'); await page.locator('#place-lng').fill('92.85');
   await page.locator('[data-action=set-coordinates]').click();
   assert.match(await page.locator('#location-summary').innerText(), /56.01000/);
@@ -119,5 +152,5 @@ try {
   assert.deepEqual(errors, []);
   await mkdir(new URL('../artifacts/', import.meta.url), { recursive: true });
   await page.screenshot({ path: fileURLToPath(new URL('../artifacts/place-picker.png', import.meta.url)), fullPage: true, animations: 'disabled' });
-  console.log('UI OK: add button, both themes, external catalogs, place list and address, map, persistence, keyboard, stale responses, category changes, and mobile.');
+  console.log('UI OK: full notes, heart completion and persistence, keyboard card opening, Yandex map, 2GIS search, categories, themes, and mobile.');
 } finally { await browser.close(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); database.close(); }

@@ -22,7 +22,7 @@ $('#add-form').addEventListener('submit',async e=>{
       const point={lat:$('#place-lat').valueAsNumber,lng:$('#place-lng').valueAsNumber};
       if(point.lat!==currentLocation()?.lat||point.lng!==currentLocation()?.lng)selectLocation(point);
     }
-    if($('#place-label').value.trim()&&!currentLocation()){error.textContent='Выберите точку на карте или укажите координаты для этого адреса.';error.hidden=false;return;}
+    if($('#place-label').value.trim()&&!currentLocation()){error.textContent='Укажите координаты для этого адреса или нажмите «Где я».';error.hidden=false;return;}
   }
   s.writes++;s.generation++;error.hidden=true;$('#add-form fieldset').disabled=true;$('#save-plan').innerHTML=icon('loader',18,'spinning')+'Сохраняем…';
   const location=s.formCategory==='places'&&currentLocation()?{...currentLocation(),label:$('#place-label').value.trim()}:null;

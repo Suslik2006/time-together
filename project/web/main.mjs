@@ -7,14 +7,17 @@ import { render } from './features/collection.mjs';
 import { updateTheme } from './features/theme.mjs';
 import { initializeAddPlan, openAdd, changeFormCategory, closeAutocomplete } from './features/add-plan.mjs';
 import { load, complete, remove, random, openDelete } from './features/plan-actions.mjs';
-import { locate, pickMapCenter, setCoordinates, resetLocation, showPlace, cancelLocate } from './features/places.mjs';
+import { locate, setCoordinates, resetLocation, showPlace, cancelLocate } from './features/places.mjs';
 import { menu, closeDialog } from './ui/dialogs.mjs';
 import { plansClient } from './services/plans.mjs';
 import { initializeAccess } from './features/access.mjs';
+import { showPlan } from './features/plan-details.mjs';
 
 mountShell();initializeAddPlan();initializeAccess();
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-action]');if(!b||b.disabled)return;const a=b.dataset.action;if(b.tagName==='A')e.preventDefault();
+  const b=e.target.closest('[data-action]');
+  if(!b){const card=e.target.closest('[data-plan-id]');if(card&&!e.target.closest('a,button,input,textarea,select')&&!window.getSelection()?.toString())showPlan(card.dataset.planId);return;}
+  if(b.disabled)return;const a=b.dataset.action;if(b.tagName==='A')e.preventDefault();
   if(a==='theme'||a==='set-theme'){s.theme=a==='set-theme'?b.dataset.theme:s.theme==='light'?'dark':'light';try{localStorage.setItem('ryadom-theme',s.theme);}catch{}updateTheme();}
   else if(a==='home'||a==='memories'){s.category='all';s.status=a==='home'?'all':'done';s.query='';$('#search').value='';menu(false);render();}
   else if(a==='category'){s.category=b.dataset.category;menu(false);render();}
@@ -26,10 +29,11 @@ document.addEventListener('click',e=>{
   else if(a==='add')openAdd();
   else if(a==='form-category'){changeFormCategory(b.dataset.category);}
   else if(a==='locate')locate();
-  else if(a==='map-center')pickMapCenter();
   else if(a==='set-coordinates')setCoordinates();
   else if(a==='clear-location')resetLocation();
   else if(a==='show-place')showPlace(b.dataset.id);
+  else if(a==='show-plan')showPlan(b.dataset.id);
+  else if(a==='close-plan'&&!s.writes)closeDialog('#plan-modal');
   else if(a==='close-place')closeDialog('#place-modal');
   else if(a==='close-add'&&!s.writes)closeDialog('#add-modal');
   else if(a==='delete')openDelete(b.dataset.id);

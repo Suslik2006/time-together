@@ -13,7 +13,7 @@ export async function handleCatalog(request, { fetcher = globalThis.fetch, place
   const category = params.get('category'), query = (params.get('q') || '').trim();
   if (!Object.hasOwn(providers, category) || query.length > 100) return json({ error: 'Проверьте категорию и поисковый запрос.' }, 400);
   if (query.length < 2) return json({ results: [] });
-  const source = category === 'places' ? placesApiKey ? '2ГИС' : 'OpenStreetMap' : catalogSources[category];
+  const source = category === 'places' ? placesApiKey ? '2ГИС' : 'Яндекс Карты' : catalogSources[category];
   let center;
   if (category === 'places' && (params.has('lat') || params.has('lng'))) {
     const lat = Number(params.get('lat')), lng = Number(params.get('lng'));

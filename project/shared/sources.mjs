@@ -1,5 +1,6 @@
 export const catalogSources = { games: 'Steam', movies: 'Кинопоиск', books: 'Литрес', places: 'каталоге мест' };
-export const sourceLabels = { steam: 'Steam', kinopoisk: 'Кинопоиск', litres: 'Литрес', openlibrary: 'Open Library', applebooks: 'Apple Books', dgis: '2ГИС', openstreetmap: 'OpenStreetMap' };
+export const sourceLabels = { steam: 'Steam', kinopoisk: 'Кинопоиск', litres: 'Литрес', openlibrary: 'Open Library', applebooks: 'Apple Books', dgis: '2ГИС' };
+// Keep accepting legacy place references so existing saved plans remain readable.
 const categorySources = { games: ['steam'], movies: ['kinopoisk'], books: ['litres', 'openlibrary', 'applebooks'], places: ['dgis', 'openstreetmap'] };
 
 function validId(source, id) {
@@ -32,7 +33,6 @@ export function referenceUrl(reference) {
   if (source === 'openlibrary' && /^OL\d{1,12}[WM]$/.test(id)) return `https://openlibrary.org/${id.endsWith('W') ? 'works' : 'books'}/${id}`;
   if (source === 'applebooks' && validId(source, id)) return `https://books.apple.com/us/book/id${id}`;
   if (source === 'dgis' && validId(source, id)) return `https://2gis.ru/geo/${id}`;
-  if (source === 'openstreetmap' && validId(source, id)) return `https://www.openstreetmap.org/${id}`;
   return '';
 }
 
@@ -50,11 +50,16 @@ export function externalSearchLinks(category, query = '') {
   return [
     { label: 'Яндекс Карты', url: `https://yandex.ru/maps/?text=${term}` },
     { label: '2ГИС', url: `https://2gis.ru/search/${term}` },
-    { label: 'OpenStreetMap', url: `https://www.openstreetmap.org/search?query=${term}` },
   ];
 }
 
 export function planSourceLink(plan) {
+  if (plan.category === 'places') {
+    const url = plan.reference?.source === 'dgis' ? referenceUrl(plan.reference) : '';
+    if (url) return { label: '2ГИС', url };
+    if (plan.location) return { label: 'Яндекс Карты', url: yandexMapUrl(plan.location) };
+    return externalSearchLinks('places', plan.title)[0];
+  }
   let reference = plan.reference;
   if (!reference && plan.category === 'games') {
     const id = plan.image?.match(/\/steam\/apps\/(\d+)\//)?.[1];
@@ -66,6 +71,16 @@ export function planSourceLink(plan) {
   }
   const url = referenceUrl(reference);
   if (url) return { label: sourceLabels[reference.source], url };
-  if (plan.category === 'places' && plan.location) return { label: 'Яндекс Карты', url: `https://yandex.ru/maps/?pt=${plan.location.lng},${plan.location.lat}&z=16&l=map` };
   return externalSearchLinks(plan.category, plan.title)[0];
+}
+
+export function yandexMapUrl(point, { embed = false, mark = true } = {}) {
+  const position = `${point.lng},${point.lat}`;
+  const url = new URL(embed ? 'https://yandex.ru/map-widget/v1/' : 'https://yandex.ru/maps/');
+  url.searchParams.set('ll', position);
+  url.searchParams.set('z', mark ? '16' : '11');
+  url.searchParams.set('l', 'map');
+  if (mark) url.searchParams.set('pt', `${position},pm2rdm`);
+  if (embed) url.searchParams.set('lang', 'ru_RU');
+  return url.href;
 }
