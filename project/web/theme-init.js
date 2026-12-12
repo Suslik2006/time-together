@@ -1,0 +1,2 @@
+try{const saved=localStorage.getItem('ryadom-theme');const theme=['light','dark'].includes(saved)?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=theme;document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#191923':'#fffaf5'}catch(e){}
+if(location.protocol==='file:')document.addEventListener('DOMContentLoaded',()=>{document.querySelector('#launch-instructions').hidden=false;});

@@ -1,0 +1,7 @@
+:root{--bg:#fffaf5;--panel:#fff;--sidebar:#fff5ee;--text:#342d3b;--muted:#716472;--subtle:#7b6e7c;--line:#eddfdf;--accent:#a9445b;--accent-hover:#91344b;--accent-soft:#fbe8ed;--on-accent:#fff;--hero:#fbece7;--input:#fff;--focus:#bf6682;--shadow:0 6px 24px #9b59600b;--danger:#b13e49;color-scheme:light}
+:root[data-theme=dark]{--bg:#191923;--panel:#242330;--sidebar:#1f1d2b;--text:#faf0f3;--muted:#c0afc4;--subtle:#b9a5be;--line:#413649;--accent:#f2a7bc;--accent-hover:#ffc4d4;--accent-soft:#3c2b40;--on-accent:#321d2b;--hero:#352b3d;--input:#211e2c;--focus:#f2a7bc;--shadow:0 6px 24px #100c181f;--danger:#ffacb5;color-scheme:dark}
+:root[data-theme=dark] .danger-icon,:root[data-theme=dark] .form-error{background:#392020;color:#f09797}
+:root[data-theme=dark] .games{--category-color:#c5abff;--category-bg:#3b2e53}
+:root[data-theme=dark] .movies{--category-color:#ffb1c6;--category-bg:#4a2d3e}
+:root[data-theme=dark] .books{--category-color:#f3cc8c;--category-bg:#443727}
+:root[data-theme=dark] .places{--category-color:#9cdbbc;--category-bg:#263f38}

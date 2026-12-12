@@ -1,0 +1,73 @@
+name: Publish Ryadom
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ryadom-production
+  cancel-in-progress: false
+
+jobs:
+  cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      site_url: ${{ steps.publish.outputs.site_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: project/package-lock.json
+      - run: npm ci
+        working-directory: project
+      - run: npm test
+        working-directory: project
+      - run: npx playwright install --with-deps chromium
+        working-directory: project
+      - run: npm run test:browser
+        working-directory: project
+      - name: Create or reuse database, migrate, publish site and API
+        id: publish
+        run: npm run cloud:publish
+        working-directory: project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_ACCESS_KEY: ${{ secrets.APP_ACCESS_KEY }}
+          DGIS_API_KEY: ${{ secrets.DGIS_API_KEY }}
+          RYADOM_SITE_NAME: ${{ vars.RYADOM_SITE_NAME }}
+          RYADOM_D1_DATABASE_ID: ${{ vars.RYADOM_D1_DATABASE_ID }}
+          RYADOM_ALLOWED_ORIGINS: ${{ vars.RYADOM_ALLOWED_ORIGINS }}
+      - name: Connect GitHub Pages to the published API
+        if: vars.RYADOM_GITHUB_PAGES != 'false'
+        run: npm run build
+        working-directory: project
+        env:
+          RYADOM_DEPLOY_TARGET: pages
+          RYADOM_API_BASE: ${{ steps.publish.outputs.site_url }}
+      - uses: actions/upload-pages-artifact@v4
+        if: vars.RYADOM_GITHUB_PAGES != 'false'
+        with:
+          path: project/dist/public
+
+  pages:
+    if: vars.RYADOM_GITHUB_PAGES != 'false'
+    needs: cloud
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - uses: actions/deploy-pages@v4
+        id: deployment

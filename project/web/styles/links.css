@@ -1,0 +1,13 @@
+.catalog-links,.resource-links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--accent)}
+.catalog-links{margin-top:7px}.resource-links{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.catalog-links a:hover,.resource-links a:hover,.card-source:hover{text-decoration:underline;text-underline-offset:3px}
+.card-source{display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-size:12px;margin-top:8px}
+.list-view .card-source{grid-column:1;grid-row:4;width:fit-content}.list-view .card-bottom{grid-row:1/5}
+.random-modal .card-source{margin:12px auto}.launch-instructions{margin:15vh auto;padding:28px;max-width:560px;font-size:17px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.card-content>.card-author{min-height:0;margin-top:5px;font-size:12px;line-height:1.45;color:var(--accent);-webkit-line-clamp:2}
+.random-author{margin-top:7px;color:var(--accent);font-size:14px}
+.list-view .card-content>.card-author{display:-webkit-box;grid-row:2;min-height:0;font-size:12px}
+.list-view .plan-card.has-author .card-content>p:not(.card-author){grid-row:3}
+.list-view .plan-card.has-author .card-location{grid-row:4}
+.list-view .plan-card.has-author .card-source{grid-row:5}
+.list-view .plan-card.has-author .card-bottom{grid-row:1/6}

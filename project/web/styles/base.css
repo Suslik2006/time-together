@@ -1,0 +1,4 @@
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 'Golos Text',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+body{font-family:'Segoe UI',Arial,sans-serif;font-size:16px}

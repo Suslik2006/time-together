@@ -1,0 +1,1 @@
+export const s = { plans: [], loading: true, error: '', category: 'all', status: 'all', query: '', sort: 'newest', view: 'grid', formCategory: 'games', pending: new Set(), theme: document.documentElement.dataset.theme || 'light', writes: 0, generation: 0, randomId: null };

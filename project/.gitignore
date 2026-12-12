@@ -1,0 +1,8 @@
+data/
+dist/
+artifacts/
+node_modules/
+.env*
+.wrangler/
+.dev.vars*
+wrangler.deploy.json
