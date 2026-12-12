@@ -41,12 +41,14 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           APP_ACCESS_KEY: ${{ secrets.APP_ACCESS_KEY }}
+          RYADOM_API_BASE: ${{ vars.RYADOM_API_BASE }}
         run: |
           node --input-type=module <<'JS'
           import { appendFileSync } from 'node:fs';
           const ready = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'APP_ACCESS_KEY'].every(name => Boolean(process.env[name]?.trim()));
           appendFileSync(process.env.GITHUB_OUTPUT, `ready=${ready}\n`);
-          if (!ready) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Проверки пройдены\n\nСайт пока не опубликован: сервер поиска и общая база ещё не подключены. Добавьте CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN и APP_ACCESS_KEY в Secrets репозитория и повторите запуск.\n');
+          if (!ready && process.env.RYADOM_API_BASE) appendFileSync(process.env.GITHUB_STEP_SUMMARY, 'GitHub Pages uses the configured shared API.\n');
+          if (!ready && !process.env.RYADOM_API_BASE) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Проверки пройдены\n\nСайт пока не опубликован: сервер поиска и общая база ещё не подключены. Добавьте CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN и APP_ACCESS_KEY в Secrets репозитория и повторите запуск.\n');
           JS
 
   cloud:
@@ -77,21 +79,32 @@ jobs:
           RYADOM_SITE_NAME: ${{ vars.RYADOM_SITE_NAME }}
           RYADOM_D1_DATABASE_ID: ${{ vars.RYADOM_D1_DATABASE_ID }}
           RYADOM_ALLOWED_ORIGINS: ${{ vars.RYADOM_ALLOWED_ORIGINS }}
-      - name: Connect GitHub Pages to the published API
-        if: vars.RYADOM_GITHUB_PAGES != 'false'
+  pages_build:
+    needs: [verify, cloud]
+    if: always() && needs.verify.result == 'success' && vars.RYADOM_GITHUB_PAGES != 'false' && (needs.cloud.outputs.site_url != '' || vars.RYADOM_API_BASE != '')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: project/package-lock.json
+      - run: npm ci
+        working-directory: project
+      - name: Connect GitHub Pages to the API
         run: npm run build
         working-directory: project
         env:
           RYADOM_DEPLOY_TARGET: pages
-          RYADOM_API_BASE: ${{ steps.publish.outputs.site_url }}
+          RYADOM_API_BASE: ${{ needs.cloud.outputs.site_url || vars.RYADOM_API_BASE }}
       - uses: actions/upload-pages-artifact@v4
-        if: vars.RYADOM_GITHUB_PAGES != 'false'
         with:
           path: project/dist/public
 
   pages:
-    if: vars.RYADOM_GITHUB_PAGES != 'false'
-    needs: cloud
+    if: always() && needs.pages_build.result == 'success' && vars.RYADOM_GITHUB_PAGES != 'false'
+    needs: pages_build
     runs-on: ubuntu-latest
     permissions:
       pages: write
