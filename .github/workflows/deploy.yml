@@ -13,11 +13,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  cloud:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
-      site_url: ${{ steps.publish.outputs.site_url }}
+      deploy_ready: ${{ steps.cloud_access.outputs.ready }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -32,6 +32,38 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: project
       - run: npm run test:browser
+        working-directory: project
+      - run: npm run build
+        working-directory: project
+      - name: Check deployment connection
+        id: cloud_access
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_ACCESS_KEY: ${{ secrets.APP_ACCESS_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync } from 'node:fs';
+          const ready = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'APP_ACCESS_KEY'].every(name => Boolean(process.env[name]?.trim()));
+          appendFileSync(process.env.GITHUB_OUTPUT, `ready=${ready}\n`);
+          if (!ready) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Проверки пройдены\n\nСайт пока не опубликован: сервер поиска и общая база ещё не подключены. Добавьте CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN и APP_ACCESS_KEY в Secrets репозитория и повторите запуск.\n');
+          JS
+
+  cloud:
+    needs: verify
+    if: needs.verify.outputs.deploy_ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      site_url: ${{ steps.publish.outputs.site_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: project/package-lock.json
+      - run: npm ci
         working-directory: project
       - name: Create or reuse database, migrate, publish site and API
         id: publish
