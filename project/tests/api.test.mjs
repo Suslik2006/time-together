@@ -20,8 +20,18 @@ test('CRUD, persistent completion, validation, and deleted samples stay deleted'
       r=await call('POST',{title:`Новый план ${category}`,category,note:'Наша заметка'});assert.equal(r.status,201);
       const {plan}=await r.json();assert.equal(plan.done,false);
       assert.equal((await call('PATCH',{id:plan.id,done:true})).status,200);
+      assert.equal((await call('PATCH',{id:plan.id,title:'  Новое название  ',note:'  Первая строка\nВторая строка  '})).status,200);
       db.close();db=openDatabase(filename);
-      r=await call();assert.equal((await r.json()).plans.find(p=>p.id===plan.id).done,true,'completion survives reopening DB');
+      r=await call();const saved=(await r.json()).plans.find(p=>p.id===plan.id);
+      assert.equal(saved.done,true,'editing preserves completion after reopening DB');
+      assert.equal(saved.title,'Новое название');assert.equal(saved.note,'Первая строка\nВторая строка');
+      assert.equal(saved.category,category);assert.equal(saved.createdAt,plan.createdAt);
+      for (const invalid of [{title:''},{title:'  '},{title:'x'.repeat(101)},{title:null},{note:'x'.repeat(501)},{note:42},{}, {done:'yes',title:'Не сохранять'}]) {
+        assert.equal((await call('PATCH',{id:plan.id,...invalid})).status,400);
+      }
+      assert.equal((await (await call()).json()).plans.find(p=>p.id===plan.id).title,'Новое название','invalid edits leave the record unchanged');
+      assert.equal((await call('PATCH',{id:plan.id,note:''})).status,200);
+      assert.equal((await (await call()).json()).plans.find(p=>p.id===plan.id).note,'');
       assert.equal((await call('PATCH',{id:plan.id,done:false})).status,200);
       assert.equal((await call('DELETE',null,plan.id)).status,200);
     }
@@ -29,6 +39,7 @@ test('CRUD, persistent completion, validation, and deleted samples stay deleted'
     assert.equal((await call('POST',{title:'Тест',category:'unknown'})).status,400);
     assert.equal((await call('POST',{title:'Тест',category:'books',image:'javascript:alert(1)'})).status,400);
     assert.equal((await call('PATCH',{id:'missing',done:true})).status,404);
+    assert.equal((await call('PATCH',{id:'missing',title:'Удалённый план'})).status,404);
     assert.equal((await call('PATCH',{id:'missing',done:'yes'})).status,400);
     assert.equal((await handleApi(new Request('https://ryadom.test/api/plans',{method:'POST',headers:{Origin:'https://foreign.test'},body:'{}'}),db)).status,403);
     assert.equal((await handleApi(new Request('https://ryadom.test/api/plans',{method:'POST',body:'null'}),db)).status,400);

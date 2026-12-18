@@ -46,7 +46,11 @@ test('two remote clients share additions, completion and deletion through D1-com
     assert.deepEqual((await second.request()).plans[0].location, location);
     assert.deepEqual((await second.request()).plans[0].reference, reference);
     await second.request('PATCH', { id: plan.id, done: true });
+    await second.request('PATCH', { id: plan.id, title: 'Парк у реки', note: 'Берём чай' });
     assert.equal((await first.request()).plans[0].done, true);
+    const updated = (await first.request()).plans[0];
+    assert.equal(updated.title, 'Парк у реки');assert.equal(updated.note, 'Берём чай');
+    assert.deepEqual(updated.location, location);assert.deepEqual(updated.reference, reference);
     await second.request('DELETE', { id: plan.id });
     assert.deepEqual((await first.request()).plans, []);
     assert.equal(first.mode, 'server'); assert.equal(second.mode, 'server');

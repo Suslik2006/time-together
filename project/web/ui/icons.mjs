@@ -4,6 +4,7 @@ const paths = {
   grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   checks:'<path d="m18 6-7 7-3-3M22 10l-7 7-3-3M9 17l-3 3-4-4"/>',
   check:'<path d="m5 12 4 4L19 6"/>',
+  edit:'<path d="m16 3 5 5M4 20l5-1L21 7a2.1 2.1 0 0 0-5-3L4 16l-1 5Z"/>',
   games:'<path d="M6 8h12c2 0 3 2 3.5 4l.5 5c.3 2-2 3-3.5 1L16 16H8l-2.5 2c-1.5 2-3.8 1-3.5-1l.5-5C3 10 4 8 6 8Z"/><path d="M7 10v5M4.5 12.5h5M16 11h.01M19 14h.01"/>',
   movies:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/>',
   books:'<path d="M12 5v16M12 5C9 3 5 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-7-1-10 1Z"/>',

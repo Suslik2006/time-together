@@ -26,7 +26,7 @@ $('#add-form').addEventListener('submit',async e=>{
   }
   s.writes++;s.generation++;error.hidden=true;$('#add-form fieldset').disabled=true;$('#save-plan').innerHTML=icon('loader',18,'spinning')+'Сохраняем…';
   const location=s.formCategory==='places'&&currentLocation()?{...currentLocation(),label:$('#place-label').value.trim()}:null;
-  try{const data=await request('POST',{title,category:s.formCategory,note:String(form.get('note')||'').trim(),image,location,reference:autocomplete.reference,author:autocomplete.author});s.plans.unshift(data.plan);s.status='all';s.category='all';s.query='';s.sort='newest';$('#search').value='';$('#sort').value='newest';closeDialog('#add-modal');notify('Ещё один повод побыть вместе. План добавлен!');}
+  try{const data=await request('POST',{title,category:s.formCategory,note:String(form.get('note')||'').trim(),image,location,reference:autocomplete.reference,author:autocomplete.author});s.plans.unshift(data.plan);s.status='planned';s.category='all';s.query='';s.sort='newest';$('#search').value='';$('#sort').value='newest';closeDialog('#add-modal');notify('Ещё один повод побыть вместе. План добавлен!');}
   catch(e){error.textContent=e.message;error.hidden=false;}
   finally{s.writes--;s.generation++;$('#add-form fieldset').disabled=false;$('#save-plan').innerHTML=icon('plus',18)+'Добавить план';render();}
 });

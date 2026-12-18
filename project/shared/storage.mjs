@@ -1,4 +1,5 @@
 import { normalizeReference, normalizeBookAuthor } from './sources.mjs';
+import { normalizePlanUpdate } from './plan-updates.mjs';
 
 export function createPlansClient({ fetcher = globalThis.fetch, storage, forceLocal = false, apiBase = '', requireServer = Boolean(apiBase) } = {}) {
   let mode = forceLocal ? 'browser' : 'auto';
@@ -18,8 +19,9 @@ export function createPlansClient({ fetcher = globalThis.fetch, storage, forceLo
       const plan = { ...body, id, image: body.image || '', author: normalizeBookAuthor(body.author, body.category), reference: normalizeReference(body.reference, body.category), done: false, createdAt: now, updatedAt: now };
       data.unshift(plan); result = { plan };
     } else if (method === 'PATCH') {
+      const changes = normalizePlanUpdate(body);
       if (!data.some(plan => plan.id === body.id)) throw new Error('Этот план уже удалён.');
-      data = data.map(plan => plan.id === body.id ? { ...plan, done: body.done, updatedAt: Date.now() } : plan); result = { ok: true };
+      data = data.map(plan => plan.id === body.id ? { ...plan, ...changes, updatedAt: Date.now() } : plan); result = { ok: true };
     } else if (method === 'DELETE') {
       data = data.filter(plan => plan.id !== body.id); result = { ok: true };
     } else result = { plans: data };

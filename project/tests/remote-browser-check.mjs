@@ -68,6 +68,12 @@ try {
   assert.match(await second.locator('.plan-card').innerText(), /Наша прогулка/);
   await second.locator('.card-open').click();
   await second.locator('#plan-modal').waitFor({ state: 'visible' });
+  await second.locator('[data-action=edit-plan]').click();
+  await second.locator('#edit-plan-title').fill('Наша прогулка у реки');
+  await second.locator('#edit-plan-note').fill('Встречаемся вечером\nБерём чай');
+  await second.locator('#save-plan-edit').click();
+  await second.locator('#edit-plan-form').waitFor({ state: 'hidden' });
+  await first.waitForFunction(() => document.querySelector('.card-open')?.textContent === 'Наша прогулка у реки', undefined, { timeout: 10000 });
   await second.locator('#plan-modal [data-action=show-place]').click();
   assert.equal(new URL(await second.locator('#place-map iframe').getAttribute('src')).searchParams.get('pt'), '92.85,56.01,pm2rdm');
   assert.equal(new URL(await second.locator('#open-map').getAttribute('href')).hostname, 'yandex.ru');
@@ -75,10 +81,17 @@ try {
   assert.equal(await second.locator('#plan-modal').isVisible(), true, 'closing the map returns to the full card');
   await second.locator('[data-action=close-plan]').click();
   await second.locator('.plan-card [data-action=complete]').click();
-  await first.waitForFunction(() => document.querySelector('.plan-card')?.classList.contains('is-done'), undefined, { timeout: 10000 });
+  await first.locator('.plan-card').waitFor({ state: 'detached', timeout: 10000 });
+  await second.locator('.plan-card').waitFor({ state: 'detached' });
   await first.reload({ waitUntil: 'networkidle' });
   assert.equal(await first.locator('#access-modal').isVisible(), false, 'access survives reload in this tab');
+  assert.equal(await first.locator('.plan-card').count(), 0);
+  await first.locator('[data-status=done]').click();
   assert.equal(await first.locator('.plan-card.is-done').count(), 1);
+  await first.locator('.card-open').click();
+  assert.equal(await first.locator('#plan-detail-note').textContent(), 'Встречаемся вечером\nБерём чай');
+  await first.locator('[data-action=close-plan]').click();
+  await second.locator('[data-status=done]').click();
   await second.locator('[data-action=delete]').click(); await second.locator('[data-action=confirm-delete]').click();
   await first.locator('.plan-card').waitFor({ state: 'detached', timeout: 10000 });
   assert.equal(await first.evaluate(() => localStorage.getItem('ryadom-plans-v1')), null, 'cloud plans are not copied into a separate local collection');
@@ -88,7 +101,7 @@ try {
   assert.equal(await first.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await mkdir(new URL('../artifacts/', import.meta.url), { recursive: true });
   await first.screenshot({ path: fileURLToPath(new URL('../artifacts/remote-mobile.png', import.meta.url)), fullPage: true, animations: 'disabled' });
-  console.log('REMOTE UI OK: GitHub project subpath, protected cross-origin API, two browser sessions, shared additions/completion/deletion, reload, themes, and mobile.');
+  console.log('REMOTE UI OK: GitHub project subpath, protected cross-origin API, two browser sessions, shared additions/edits/completion/deletion, reload, themes, and mobile.');
 } finally {
   await browser.close();
   for (const server of [site, api]) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }

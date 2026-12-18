@@ -11,20 +11,20 @@ import { locate, setCoordinates, resetLocation, showPlace, cancelLocate } from '
 import { menu, closeDialog } from './ui/dialogs.mjs';
 import { plansClient } from './services/plans.mjs';
 import { initializeAccess } from './features/access.mjs';
-import { showPlan } from './features/plan-details.mjs';
+import { showPlan, editPlan, initializePlanDetails } from './features/plan-details.mjs';
 
-mountShell();initializeAddPlan();initializeAccess();
+mountShell();initializeAddPlan();initializeAccess();initializePlanDetails();
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-action]');
   if(!b){const card=e.target.closest('[data-plan-id]');if(card&&!e.target.closest('a,button,input,textarea,select')&&!window.getSelection()?.toString())showPlan(card.dataset.planId);return;}
   if(b.disabled)return;const a=b.dataset.action;if(b.tagName==='A')e.preventDefault();
   if(a==='theme'||a==='set-theme'){s.theme=a==='set-theme'?b.dataset.theme:s.theme==='light'?'dark':'light';try{localStorage.setItem('ryadom-theme',s.theme);}catch{}updateTheme();}
-  else if(a==='home'||a==='memories'){s.category='all';s.status=a==='home'?'all':'done';s.query='';$('#search').value='';menu(false);render();}
+  else if(a==='home'||a==='memories'){s.category='all';s.status=a==='home'?'planned':'done';s.query='';$('#search').value='';menu(false);render();}
   else if(a==='category'){s.category=b.dataset.category;menu(false);render();}
   else if(a==='status'){s.status=b.dataset.status;render();}
   else if(a==='grid'||a==='list'){s.view=a;render();}
   else if(a==='clear-search'){s.query='';$('#search').value='';render();$('#search').focus();}
-  else if(a==='reset'){s.query='';s.category='all';s.status='all';$('#search').value='';render();}
+  else if(a==='reset'){s.query='';s.category='all';s.status='planned';$('#search').value='';render();}
   else if(a==='open-menu'||a==='close-menu')menu(a==='open-menu');
   else if(a==='add')openAdd();
   else if(a==='form-category'){changeFormCategory(b.dataset.category);}
@@ -33,6 +33,8 @@ document.addEventListener('click',e=>{
   else if(a==='clear-location')resetLocation();
   else if(a==='show-place')showPlace(b.dataset.id);
   else if(a==='show-plan')showPlan(b.dataset.id);
+  else if(a==='edit-plan')editPlan();
+  else if(a==='cancel-edit-plan')editPlan(false);
   else if(a==='close-plan'&&!s.writes)closeDialog('#plan-modal');
   else if(a==='close-place')closeDialog('#place-modal');
   else if(a==='close-add'&&!s.writes)closeDialog('#add-modal');

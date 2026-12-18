@@ -1,5 +1,6 @@
 import { categories } from '../../shared/categories.mjs';
 import { normalizeReference, normalizeBookAuthor } from '../../shared/sources.mjs';
+import { normalizePlanUpdate } from '../../shared/plan-updates.mjs';
 
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 const select = 'SELECT id,title,category,note,image,author,done,latitude,longitude,location_label AS locationLabel,source_provider AS sourceProvider,source_id AS sourceId,created_at AS createdAt,updated_at AS updatedAt FROM plans ORDER BY created_at DESC';
@@ -31,8 +32,13 @@ export async function handleApi(request, database, { allowedOrigins = [] } = {})
     try { body = JSON.parse(raw); } catch { return json({ error: 'Некорректный запрос.' }, 400); }
     if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Некорректный запрос.' }, 400);
     if (method === 'PATCH') {
-      if (typeof body.id !== 'string' || body.id.length > 100 || typeof body.done !== 'boolean') return json({ error: 'Некорректный запрос.' }, 400);
-      const result = await database.prepare('UPDATE plans SET done=?,updated_at=? WHERE id=?').bind(Number(body.done),Date.now(),body.id).run();
+      let changes;
+      try { changes = normalizePlanUpdate(body); }
+      catch (error) { return json({ error: error.message }, 400); }
+      const entries = Object.entries(changes);
+      const assignments = entries.map(([key]) => `${key}=?`).join(',');
+      const values = entries.map(([key, value]) => key === 'done' ? Number(value) : value);
+      const result = await database.prepare(`UPDATE plans SET ${assignments},updated_at=? WHERE id=?`).bind(...values,Date.now(),body.id).run();
       return result.meta.changes ? json({ ok: true }) : json({ error: 'Этот план уже удалён.' }, 404);
     }
     const title = typeof body.title === 'string' ? body.title.trim() : '';

@@ -15,9 +15,19 @@ test('a static host returning HTML uses browser storage and preserves edits afte
   assert.equal(client.mode, 'browser');
   const { plan } = await client.request('POST', { title: 'It Takes Two', category: 'games', image: 'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1426210/header.jpg', note: '' });
   await client.request('PATCH', { id: plan.id, done: true });
+  await client.request('PATCH', { id: plan.id, title: '  Вечер вдвоём  ', note: 'Новая заметка\nВторая строка' });
   const reopened = createPlansClient({ fetcher, storage });
   const saved = (await reopened.request()).plans.find(item => item.id === plan.id);
   assert.equal(saved.done, true); assert.equal(saved.image, plan.image);
+  assert.equal(saved.title, 'Вечер вдвоём');assert.equal(saved.note, 'Новая заметка\nВторая строка');
+  assert.equal(saved.category, plan.category);assert.equal(saved.createdAt, plan.createdAt);
+  for (const invalid of [{title:''},{title:'x'.repeat(101)},{title:null},{note:'x'.repeat(501)},{note:42},{},{done:'yes',title:'Не сохранять'}]) {
+    await assert.rejects(() => reopened.request('PATCH', { id: plan.id, ...invalid }));
+  }
+  assert.equal((await reopened.request()).plans[0].title, 'Вечер вдвоём');
+  await reopened.request('PATCH', { id: plan.id, note: '' });
+  assert.equal((await reopened.request()).plans[0].note, '');
+  assert.equal((await reopened.request()).plans[0].done, true);
   await reopened.request('DELETE', { id: plan.id });
   assert.equal((await reopened.request()).plans.some(item => item.id === plan.id), false);
   assert.equal(calls, 2, 'only startup detection calls a missing backend');

@@ -27,15 +27,15 @@ export async function complete(id) {
     notify(error.message, true);
     if ($('#random-modal').open) {
       $('.random-complete').disabled = false;
-      $('.random-complete').innerHTML = icon('heart')+'Мы это сделали!';
+      $('.random-complete').innerHTML = icon('plus')+'Мы это сделали!';
     }
   } finally {
     s.pending.delete(id);s.writes--;s.generation++;render();syncPlanDetails();
     if (saved && !plan.done) {
       document.querySelectorAll('[data-action="complete"]').forEach(button => {
         if (button.dataset.id !== id) return;
-        button.classList.add('like-pop');
-        setTimeout(() => button.classList.remove('like-pop'), 650);
+        button.classList.add('completion-pop');
+        setTimeout(() => button.classList.remove('completion-pop'), 650);
       });
     }
   }
@@ -43,7 +43,7 @@ export async function complete(id) {
 let deletingId=null;
 export async function remove(){if(!deletingId||s.writes)return;const id=deletingId;s.writes++;s.generation++;$('#delete-modal').querySelectorAll('button').forEach(b=>b.disabled=true);try{await request('DELETE',{id});s.plans=s.plans.filter(p=>p.id!==id);closeDialog('#delete-modal');deletingId=null;notify('План удалён. Для новых идей всегда есть место.');}catch(e){notify(e.message,true);}finally{s.writes--;s.generation++;$('#delete-modal').querySelectorAll('button').forEach(b=>b.disabled=false);render();}}
 
-export function random(){const all=pool();const other=all.filter(p=>p.id!==s.randomId);const choices=other.length?other:all;if(!choices.length)return;const p=choices[Math.floor(Math.random()*choices.length)];s.randomId=p.id;$('#random-modal').innerHTML=action('close-random','Закрыть окно','icon-button modal-close',icon('x',20))+`<div class="random-cover">${cover(p)}</div><span class="random-eyebrow">${icon('dice',15)}КАЖЕТСЯ, ЭТО ЗНАК</span><h2 id="random-title">${esc(p.title)}</h2>${p.author?`<p class="random-author">${esc(p.author)}</p>`:""}<p class="modal-subtitle">${esc(p.note||'Почему бы не попробовать сегодня?')}</p>${locationButton(p)}${sourceLink(p)}<div class="random-category">${categories[p.category].singular} · Хороший повод побыть рядом</div><button class="button primary random-complete" data-action="complete" data-id="${esc(p.id)}">${icon('heart')}Мы это сделали!</button><button class="random-again" data-action="random" ${all.length<2?'disabled':''}>${icon('dice',17)}${all.length<2?'Это единственный план в подборке':'Попробовать ещё раз'}</button>`;if(!$('#random-modal').open)openDialog('#random-modal');}
+export function random(){const all=pool();const other=all.filter(p=>p.id!==s.randomId);const choices=other.length?other:all;if(!choices.length)return;const p=choices[Math.floor(Math.random()*choices.length)];s.randomId=p.id;$('#random-modal').innerHTML=action('close-random','Закрыть окно','icon-button modal-close',icon('x',20))+`<div class="random-cover">${cover(p)}</div><span class="random-eyebrow">${icon('dice',15)}КАЖЕТСЯ, ЭТО ЗНАК</span><h2 id="random-title">${esc(p.title)}</h2>${p.author?`<p class="random-author">${esc(p.author)}</p>`:""}<p class="modal-subtitle">${esc(p.note||'Почему бы не попробовать сегодня?')}</p>${locationButton(p)}${sourceLink(p)}<div class="random-category">${categories[p.category].singular} · Хороший повод побыть рядом</div><button class="button primary random-complete" data-action="complete" data-id="${esc(p.id)}">${icon('plus')}Мы это сделали!</button><button class="random-again" data-action="random" ${all.length<2?'disabled':''}>${icon('dice',17)}${all.length<2?'Это единственный план в подборке':'Попробовать ещё раз'}</button>`;if(!$('#random-modal').open)openDialog('#random-modal');}
 
 
 export function openDelete(id) {
